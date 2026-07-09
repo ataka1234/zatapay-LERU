@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Затапай Леру</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #100d12;
+      --text: #fff7f1;
+      --muted: #dbc6c0;
+      --rose: #f23d5e;
+      --rose-dark: #a80f35;
+      --gold: #ffd36f;
+      --green: #4ed190;
+      --panel: rgba(255, 255, 255, 0.1);
+      --line: rgba(255, 255, 255, 0.16);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(242, 61, 94, 0.38), transparent 34%),
+        radial-gradient(circle at 88% 18%, rgba(255, 211, 111, 0.2), transparent 30%),
+        linear-gradient(160deg, #100d12, #20111b 55%, #111827);
+    }
+
+    main {
+      width: min(100%, 560px);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 18px 14px 28px;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .badge {
+      padding: 8px 11px;
+      border: 1px solid rgba(255, 211, 111, 0.36);
+      border-radius: 999px;
+      color: #ffe4a3;
+      background: rgba(255, 211, 111, 0.08);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .score {
+      font-size: 15px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(38px, 11vw, 64px);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .motivation {
+      min-height: 54px;
+      margin: 0;
+      color: #f5ddd5;
+      font-size: 17px;
+      line-height: 1.45;
+    }
+
+    .photo-button {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1.04;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      color: inherit;
+      background: #231219;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+      touch-action: manipulation;
+    }
+
+    .photo-button img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 120ms ease;
+    }
+
+    .photo-button:active img {
+      transform: scale(0.985);
+    }
+
+    .photo-button::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, transparent 48%, rgba(0, 0, 0, 0.55)),
+        radial-gradient(circle at var(--tap-x, 50%) var(--tap-y, 50%), rgba(255, 211, 111, 0.35), transparent 18%);
+      pointer-events: none;
+    }
+
+    .tap-hint {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      color: #fff9f2;
+      font-weight: 800;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
+    }
+
+    .tap-circle {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--rose), var(--rose-dark));
+      box-shadow: 0 12px 28px rgba(168, 15, 53, 0.42);
+      font-size: 22px;
+    }
+
+    .progress-panel {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      color: #f8e7dc;
+      font-weight: 800;
+    }
+
+    .bar {
+      height: 14px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--rose), var(--gold), var(--green));
+      transition: width 180ms ease;
+    }
+
+    .milestones {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .milestone {
+      min-height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #decac2;
+      background: rgba(0, 0, 0, 0.18);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .milestone.done {
+      color: #1a1110;
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    .send,
+    .reset {
+      min-height: 48px;
+      border: 0;
+      border-radius: 8px;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .send {
+      color: #23100f;
+      background: linear-gradient(135deg, #ffe08c, #ff5c7b);
+    }
+
+    .send:disabled {
+      cursor: default;
+      opacity: 0.56;
+      filter: grayscale(0.35);
+    }
+
+    .reset {
+      width: 54px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--line);
+    }
+
+    .float {
+      position: fixed;
+      z-index: 20;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      color: #ffe08c;
+      font-weight: 900;
+      pointer-events: none;
+      animation: float-up 700ms ease forwards;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .flowers {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+      background: rgba(16, 13, 18, 0.78);
+      backdrop-filter: blur(10px);
+    }
+
+    .flowers.show {
+      display: grid;
+    }
+
+    .flowers-card {
+      max-width: 380px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: linear-gradient(160deg, rgba(242, 61, 94, 0.92), rgba(28, 18, 32, 0.95));
+      box-shadow: 0 26px 80px rgba(0, 0, 0, 0.52);
+    }
+
+    .bouquet {
+      font-size: 76px;
+      line-height: 1;
+    }
+
+    .flowers h2 {
+      margin: 10px 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 38px;
+      line-height: 1;
+    }
+
+    .flowers p {
+      margin: 0 0 18px;
+      color: #ffe9dd;
+      line-height: 1.45;
+    }
+
+    @keyframes float-up {
+      from {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+
+      to {
+        opacity: 0;
+        transform: translate(-50%, -130%) scale(1.3);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <span class="badge">мини-игра</span>
+      <span class="score" id="score">0 / 100</span>
+    </div>
+
+    <h1>Затапай Леру</h1>
+    <p class="motivation" id="motivation">Каждый тап приближает букет. Начинай мягко, но уверенно.</p>
+
+    <button class="photo-button" id="tapTarget" type="button" aria-label="Тапнуть по фотографии">
+      <img src="../assets/lera.png" alt="Лера с букетом">
+      <span class="tap-hint">
+        <span>Тапай по фото</span>
+        <span class="tap-circle">+1</span>
+      </span>
+    </button>
+
+    <section class="progress-panel" aria-label="Прогресс">
+      <div class="progress-label">
+        <span>Путь к цветам</span>
+        <span id="left">осталось 100</span>
+      </div>
+      <div class="bar"><div class="bar-fill" id="bar"></div></div>
+      <div class="milestones" id="milestones"></div>
+    </section>
+
+    <div class="actions">
+      <button class="send" id="send" type="button" disabled>Подарить цветы</button>
+      <button class="reset" id="reset" type="button" title="Сбросить прогресс">↺</button>
+    </div>
+  </main>
+
+  <div class="flowers" id="flowers">
+    <div class="flowers-card">
+      <div class="bouquet">💐</div>
+      <h2>Цветы у Леры</h2>
+      <p>100 тапов собраны. Теперь можно отправить результат в бота и зафиксировать победу.</p>
+      <button class="send" id="finish" type="button">Отправить результат</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    const target = 100;
+    const storageKey = "zatapay-lera-taps";
+    const milestones = [20, 40, 60, 80, 100];
+    const messages = [
+      [0, "Каждый тап приближает букет. Начинай мягко, но уверенно."],
+      [10, "Уже разогнался. Лера почти слышит шелест упаковки."],
+      [25, "Четверть пути позади. Розы становятся ближе."],
+      [50, "Половина готова. Это уже не просто тап, это намерение."],
+      [75, "Финиш рядом. Осталось дожать самый красивый момент."],
+      [99, "Один последний тап, и букет отправляется к Лере."],
+      [100, "Готово. Цветы заслуженно отправляются Лере."]
+    ];
+
+    let taps = Number(localStorage.getItem(storageKey) || 0);
+    taps = Math.max(0, Math.min(target, taps));
+
+    const score = document.querySelector("#score");
+    const left = document.querySelector("#left");
+    const bar = document.querySelector("#bar");
+    const motivation = document.querySelector("#motivation");
+    const tapTarget = document.querySelector("#tapTarget");
+    const milestoneList = document.querySelector("#milestones");
+    const send = document.querySelector("#send");
+    const reset = document.querySelector("#reset");
+    const flowers = document.querySelector("#flowers");
+    const finish = document.querySelector("#finish");
+
+    milestoneList.innerHTML = milestones.map((value) => `<div class="milestone" data-value="${value}">${value}</div>`).join("");
+
+    function currentMessage() {
+      return messages.reduce((best, item) => (taps >= item[0] ? item : best), messages[0])[1];
+    }
+
+    function render() {
+      localStorage.setItem(storageKey, String(taps));
+      score.textContent = `${taps} / ${target}`;
+      left.textContent = taps >= target ? "готово" : `осталось ${target - taps}`;
+      bar.style.width = `${taps}%`;
+      motivation.textContent = currentMessage();
+      send.disabled = taps < target;
+
+      document.querySelectorAll(".milestone").forEach((item) => {
+        item.classList.toggle("done", taps >= Number(item.dataset.value));
+      });
+
+      if (taps >= target) {
+        flowers.classList.add("show");
+      }
+
+      if (tg) {
+        tg.MainButton.setText(taps >= target ? "Подарить цветы" : `Еще ${target - taps} тапов`);
+        if (taps >= target) {
+          tg.MainButton.show();
+          tg.MainButton.enable();
+        } else {
+          tg.MainButton.hide();
+        }
+      }
+    }
+
+    function showFloat(x, y) {
+      const item = document.createElement("div");
+      item.className = "float";
+      item.textContent = "+1";
+      item.style.left = `${x}px`;
+      item.style.top = `${y}px`;
+      document.body.append(item);
+      window.setTimeout(() => item.remove(), 720);
+    }
+
+    function tap(event) {
+      if (taps >= target) return;
+
+      taps += 1;
+      const rect = tapTarget.getBoundingClientRect();
+      const x = event.clientX || rect.left + rect.width / 2;
+      const y = event.clientY || rect.top + rect.height / 2;
+      tapTarget.style.setProperty("--tap-x", `${((x - rect.left) / rect.width) * 100}%`);
+      tapTarget.style.setProperty("--tap-y", `${((y - rect.top) / rect.height) * 100}%`);
+      showFloat(x, y);
+      render();
+
+      if (navigator.vibrate) {
+        navigator.vibrate(taps >= target ? 80 : 12);
+      }
+    }
+
+    function sendResult() {
+      const data = JSON.stringify({ event: "flowers_received", taps });
+
+      if (tg) {
+        tg.sendData(data);
+      } else {
+        alert(`Результат: ${taps}/${target}`);
+      }
+    }
+
+    tapTarget.addEventListener("click", tap);
+    send.addEventListener("click", sendResult);
+    finish.addEventListener("click", sendResult);
+    reset.addEventListener("click", () => {
+      taps = 0;
+      flowers.classList.remove("show");
+      render();
+    });
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.MainButton.onClick(sendResult);
+    }
+
+    render();
+  </script>
+</body>
+</html>
